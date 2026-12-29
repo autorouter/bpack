@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -42,8 +41,8 @@ test("accepts a valid package and ignores files of the operating system", () => 
 
 test("makes the checksum autorouter makes", () => {
     writeFileSync(join(dir, "assets/a.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    const expected = execFileSync("sh", ["-c", "find . -type f -printf '%P\\n' | LC_ALL=C sort | xargs sha256sum | sha256sum"], { cwd: dir, encoding: "utf8" });
-    assert.equal(loadPackage(dir).hash, expected.split(" ")[0]);
+    // of these files, made with: find . -type f -printf '%P\n' | LC_ALL=C sort | xargs sha256sum | sha256sum
+    assert.equal(loadPackage(dir).hash, "0b0b66d6e25ace9f517b346e20a76b4a65ab6e3083b22939bae0d2c64e82779c");
 });
 
 test("reports files the package may not have", () => {
@@ -60,8 +59,12 @@ test("reports files the package may not have", () => {
     }
 });
 
-test("reports names that differ only in case", () => {
+test("reports names that differ only in case", (t) => {
     writeFileSync(join(dir, "Table.lua"), "x");
+    if (existsSync(join(dir, "table.lua"))) {
+        t.skip("the disk has no such names, as usual on Windows and macOS");
+        return;
+    }
     writeFileSync(join(dir, "table.lua"), "x");
     assert.match(problems(), /only in upper and lower case/);
 });
