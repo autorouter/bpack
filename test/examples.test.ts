@@ -76,6 +76,20 @@ describe("building blocks", { concurrency: 2 }, () => {
         }
     });
 
+    for (const grid of [false, true]) {
+        test(`the last line of a table ${grid ? "with" : "without"} a grid stays with its last row`, async () => {
+            // the same table, starting 0.2 mm lower each time, until it does not fit on the page
+            const { pages, errors, warnings } = await print(`local rows = { { "Row 1", 1 }, { "Row 2", 2 }, { "Row 3", 3 } }
+                for i = 0, 60 do
+                    layout.new_page()
+                    texline("\\\\noindent Start\\\\par\\\\vspace*{" .. 22.5 + i * 0.02 .. "cm}")
+                    layout.table({ grid = ${grid}, columns = { { title = "A", flex = 1 }, { title = "B" } }, rows = rows })
+                    layout.section("Next")
+                end`, "vfr-short");
+            assert.deepEqual([pages, errors, warnings], [122, [], []]);
+        });
+    }
+
     test("the parts of a flight print special characters and tables too wide are reported", async () => {
         const text = String.raw`\\ & % $ # _ { } ~ ^ < > [x] * é Ł – →`;
         const safe = await print(`local t = "${text}" layout.heading(t, t) layout.section(t) layout.text(t) layout.alerts({ t }) layout.box(t, 1) layout.facts({ { t, { t, t } } })

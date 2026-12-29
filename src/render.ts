@@ -12,6 +12,8 @@ const RUNTIME = join(import.meta.dirname, "../runtime");
 const TIMEOUT_MS = 180_000;
 /** overfull boxes up to this are not visible */
 const OVERFULL_PT = 1;
+/** a thin line is up to this high in the small images of the pages; a line of text is higher */
+const LINE_PX = 2;
 
 export interface Rendering {
     ok: boolean;
@@ -85,13 +87,14 @@ export async function render(
         }
         const pages = Number(/Output written on plog\.pdf \((\d+) page/.exec(log)?.[1] ?? 0);
         // without output there is a PDF, but it has no pages
-        const empty = pages === 0 ? [] : await emptyPages(work);
-        if (empty.length === pages) {
+        const heights = pages === 0 ? [] : await printedHeights(work);
+        if (heights.every((height) => height === 0)) {
             return failure(["the format prints nothing"]);
         }
         mkdirSync(join(target, ".."), { recursive: true });
         copyFileSync(join(work, "plog.pdf"), `${target}.pdf`);
-        const warnings = [...readWarnings(log), ...await textOutsidePage(work), ...empty.map((page) => `page ${page} is empty`)];
+        const warnings = [...readWarnings(log), ...await textOutsidePage(work), ...heights.flatMap((height, index) =>
+            height === 0 ? [`page ${index + 1} is empty`] : height <= LINE_PX ? [`page ${index + 1} has only a line`] : [])];
         if (images) {
             const result = await run("pdftoppm", ["-png", "-r", "110", "plog.pdf", "page"], work);
             if (result.code !== 0) {
@@ -153,25 +156,37 @@ export function readWarnings(log: string): string[] {
     return [...warnings].map(([text, count]) => count > 1 ? `${text} (${count} times)` : text);
 }
 
-/** Pages with nothing but the page number at the bottom; they come from tables that are higher than a page. */
-async function emptyPages(work: string): Promise<number[]> {
+/** How much of each page is printed, see printedHeight(). Empty pages come from tables that are higher than a page. */
+async function printedHeights(work: string): Promise<number[]> {
     const result = await run("pdftoppm", ["-gray", "-r", "36", "plog.pdf", "small"], work);
     if (result.code !== 0) {
         throw new Error(`cannot make images of the pages: ${result.output.trim()}`);
     }
     return readdirSync(work).filter((file) => /^small-\d+\.pgm$/.test(file)).sort()
-        .filter((file) => isEmpty(readFileSync(join(work, file)))).map((file) => Number(/\d+/.exec(file)![0]));
+        .map((file) => printedHeight(readFileSync(join(work, file))));
 }
 
-/** @param pgm grey image of a page in the format PGM, one byte per pixel */
-export function isEmpty(pgm: Buffer): boolean {
+/**
+ * Pixels from the top to the bottom of everything printed on a page, without the page number: 0 if there is nothing else.
+ * @param pgm grey image of a page in the format PGM, one byte per pixel
+ */
+export function printedHeight(pgm: Buffer): number {
     const header = /^P5\s+(\d+)\s+(\d+)\s+255\s/.exec(pgm.subarray(0, 50).toString("latin1"));
     if (header === null) {
         throw new Error("the image of a page is not a PGM file");
     }
-    // the bottom margin of 2 cm has the page number
-    const used = Math.floor(Number(header[1]) * Number(header[2]) * (1 - 2 / 29.7));
-    return pgm.subarray(header[0].length, header[0].length + used).every((pixel) => pixel === 255);
+    const [width, height] = [Number(header[1]), Number(header[2])];
+    const pixels = pgm.subarray(header[0].length);
+    // the margin of 2 cm with the page number is at the bottom, and at the left of pages in landscape
+    const margin = Math.ceil(Math.max(width, height) * 2 / 29.7);
+    const [left, bottom] = width > height ? [margin, height] : [0, height - margin];
+    const printed: number[] = [];
+    for (let y = 0; y < bottom; y++) {
+        if (pixels.subarray(y * width + left, (y + 1) * width).some((pixel) => pixel !== 255)) {
+            printed.push(y);
+        }
+    }
+    return printed.length === 0 ? 0 : printed.at(-1)! - printed[0]! + 1;
 }
 
 /** Words that cross the edge of the paper; LaTeX does not report them if a format positions its text itself. */

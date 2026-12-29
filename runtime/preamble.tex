@@ -108,6 +108,18 @@
 
 \usepackage{colortbl}
 
+% \hline of longtable draws two lines with a possible page break between them, so below the last row of a table the
+% second one could end up alone on the next page. There, draw a single line that stays with the row.
+\makeatletter
+\AtBeginDocument{% colortbl changes \hline of longtable here, too
+  \let\bpack@hline\LT@hline
+  \def\LT@hline{\noalign{\ifnum0=`}\fi\penalty\@M\futurelet\bpack@next\bpack@checkhline}}
+\newcommand{\bpack@checkhline}{%
+  \ifx\bpack@next\end\global\let\bpack@next\bpack@lasthline\else\global\let\bpack@next\bpack@hline\fi
+  \ifnum0=`{\fi}\bpack@next}
+\newcommand{\bpack@lasthline}{\cline{1-\LT@cols}\noalign{\vskip\arrayrulewidth}}% \cline takes no height
+\makeatother
+
 %
 \makeatletter
 \newcommand{\jnxbookmark}[1]{%

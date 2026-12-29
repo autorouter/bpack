@@ -45,7 +45,7 @@ The instructions for Claude are in [CLAUDE.md](CLAUDE.md) and `.claude/skills/`.
 | `bpack fetch <id>` | gets the data of one of your flights |
 
 `render` and `check` take `--flight <name>` to print only one flight. They report errors with the file and
-line, text that does not fit, characters the font does not have, and empty pages.
+line, text that does not fit, characters the font does not have, and pages that are empty or have only a line.
 
 ## Examples
 

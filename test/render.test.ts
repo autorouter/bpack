@@ -70,6 +70,15 @@ test("reports empty pages and accepts pages with only a drawing", async () => {
     assert.deepEqual([result.pages, result.warnings], [3, ["page 2 is empty"]]);
 });
 
+test("reports pages with only a line, and empty pages in landscape", async () => {
+    const line = "\\\\noindent\\\\rule{\\\\linewidth}{0.4pt}";
+    const result = await print([
+        `texline('text\\\\clearpage${line}\\\\clearpage')`,
+        `texline('\\\\begin{landscape}text\\\\clearpage${line}\\\\clearpage\\\\mbox{}\\\\end{landscape}')`, "",
+    ].join("\n"));
+    assert.deepEqual([result.pages, result.warnings], [5, ["page 2 has only a line", "page 4 has only a line", "page 5 is empty"]]);
+});
+
 test("reads errors and warnings of a log", () => {
     assert.deepEqual(readErrors("x\n! Bad thing.\nl.3 here\n\ny"), ["! Bad thing.\nl.3 here"]);
     assert.deepEqual(readWarnings("Overfull \\hbox (0.5pt too wide) in paragraph\n[]\nOverfull \\vbox (12.0pt too high) detected at line 3\n"), ["text is 12.0 pt too high for its place"]);
