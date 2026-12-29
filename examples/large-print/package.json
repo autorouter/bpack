@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "large-print",
+  "version": "1.0.0",
+  "title": "Large print",
+  "description": "Large letters in landscape, with only what is needed in flight and room to write",
+  "plogversion": 1,
+  "plog": {
+    "entry": "plog.lua",
+    "options": {
+      "size": {
+        "type": "choice",
+        "label": "Letters",
+        "choices": [
+          { "value": "large", "label": "Large" },
+          { "value": "larger", "label": "Very large" }
+        ],
+        "default": "large"
+      }
+    }
+  }
+}

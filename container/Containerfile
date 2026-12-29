@@ -1,0 +1,28 @@
+# What bpack needs: TeX Live with the packages and fonts of the briefing hosts, and Node. The start scripts build it on
+# the user's computer. bpack itself isn't in it: it runs from the repository, which is mounted at /work.
+#
+# After a change here, or in a file that is copied below, run: node tools/container-version.ts
+FROM registry.fedoraproject.org/fedora:44
+RUN dnf -y --setopt=install_weak_deps=False --setopt=max_parallel_downloads=20 --setopt=retries=20 install \
+        texlive-latex texlive-latex-bin-bin texlive-luatex \
+        texlive-collection-fontsrecommended texlive-collection-latexrecommended \
+        texlive-changebar texlive-contour texlive-ctablestack texlive-droid texlive-eurosym \
+        texlive-framed texlive-hyphenat texlive-lualibs texlive-mdframed texlive-multirow \
+        texlive-pdflscape texlive-polyglossia texlive-tex-gyre texlive-truncate texlive-xstring \
+        liberation-sans-fonts poppler-utils nodejs24 nodejs24-npm \
+    && dnf clean all && rm -rf /var/cache/libdnf5
+
+# Node looks for the packages of /work/src in /node_modules, too
+COPY package.json package-lock.json /
+RUN cd / && npm-24 ci --omit=dev --ignore-scripts --no-audit --no-fund && rm -rf /root/.npm
+
+# LuaLaTeX's font cache, so that the first pages don't take longer than the others. It has to be writable: the
+# container runs with the uid of the user
+ENV TEXMFCACHE=/opt/texmf-cache TEXMFVAR=/opt/texmf-cache
+COPY container/warmup.tex runtime/preamble.tex /tmp/warmup/
+RUN mkdir /opt/texmf-cache && cd /tmp/warmup && lualatex -interaction=nonstopmode -halt-on-error warmup.tex \
+    && rm -rf /tmp/warmup && chmod -R a+rwX /opt/texmf-cache
+
+WORKDIR /work
+ENV HOME=/tmp
+ENTRYPOINT ["node-24", "/work/src/cli.ts"]

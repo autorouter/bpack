@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "eurofpl-easa-cat",
+  "version": "1.0.1",
+  "title": "EuroFPL EASA CAT",
+  "description": "Navigation log for commercial air transport in the layout of EuroFPL, with fuel plan and load manifest",
+  "plogversion": 1,
+  "plog": {
+    "entry": "plog.lua",
+    "options": {
+      "points": {
+        "type": "choice",
+        "label": "Points",
+        "description": "Turn points leaves out points where the route goes straight on. The begin and end of climbs and descents always stay.",
+        "choices": [
+          {
+            "value": "all",
+            "label": "All points"
+          },
+          {
+            "value": "turns",
+            "label": "Turn points"
+          }
+        ],
+        "default": "all"
+      },
+      "tropopause": {
+        "type": "bool",
+        "label": "Tropopause height in the remarks",
+        "default": true
+      },
+      "fuel_flow": {
+        "type": "bool",
+        "label": "Fuel flow in the remarks",
+        "default": true
+      },
+      "load_manifest": {
+        "type": "bool",
+        "label": "Load manifest",
+        "description": "Without it, the briefing pack has autorouter's own mass and balance.",
+        "default": true
+      },
+      "lmc": {
+        "type": "bool",
+        "label": "Column for last minute changes (LMC)",
+        "default": true
+      },
+      "signature": {
+        "type": "bool",
+        "label": "Captain's signature",
+        "default": true
+      },
+      "attestation": {
+        "type": "string",
+        "label": "Attestation",
+        "description": "Text above the signature",
+        "maxlength": 200,
+        "default": ""
+      },
+      "dispatch_notes": {
+        "type": "string",
+        "label": "Dispatch notes",
+        "maxlength": 1000,
+        "default": ""
+      }
+    }
+  }
+}

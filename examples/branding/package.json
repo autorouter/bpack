@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "branding",
+  "version": "1.0.0",
+  "title": "Branding only",
+  "description": "Own name, link and logo on the title page, with autorouter's standard navigation log",
+  "branding": {
+    "serviceshortname": "Example",
+    "servicename": "Example Aviation",
+    "servicelink": "https://www.example.com/",
+    "logo": "assets/logo.pdf"
+  }
+}

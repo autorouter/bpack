@@ -1,0 +1,7 @@
+# The checksum of a package is made from the bytes of its files: no line ending conversion on Windows
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary

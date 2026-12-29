@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Briefing pack package",
+  "description": "Manifest package.json of a briefing pack package: PLOG format, branding and ICAO flight plan form. See docs/briefing-packages.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "version", "title"],
+  "properties": {
+    "schema": { "description": "Version of this schema", "const": 1 },
+    "id": { "description": "Identifier of the package; stays the same in all its versions", "$ref": "#/$defs/id" },
+    "version": { "description": "Version of the package, e.g. 1.0.0", "type": "string", "pattern": "^[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}$" },
+    "title": { "description": "Name shown in the format selector", "$ref": "#/$defs/label" },
+    "description": { "description": "Longer text for users and reviewers", "$ref": "#/$defs/text" },
+    "plogversion": { "description": "Version of the plog.lua data the PLOG is written for; required with plog", "const": 1 },
+    "branding": {
+      "description": "Service name, link and logo; members left out keep the values of autorouter",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "serviceshortname": { "$ref": "#/$defs/label" },
+        "servicename": { "$ref": "#/$defs/label" },
+        "servicelink": { "type": "string", "maxLength": 200, "pattern": "^https?://[A-Za-z0-9._:/?=+,;@!()*'-]+$" },
+        "logo": { "description": "Logo of the title page", "$ref": "#/$defs/image" },
+        "notamlinks": { "description": "Whether NOTAMs link to autorouter's NOTAM pages", "type": "boolean", "default": true }
+      }
+    },
+    "icaofpl": {
+      "description": "ICAO flight plan form",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["template"],
+      "properties": {
+        "template": { "description": "PDF form with the same field names as the standard form", "type": "string", "maxLength": 200, "pattern": "^assets/([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.pdf$" }
+      }
+    },
+    "plog": {
+      "description": "PLOG format",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry"],
+      "properties": {
+        "entry": { "description": "Lua file that prints the PLOG", "type": "string", "maxLength": 200, "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.lua$" },
+        "options": {
+          "description": "Options of the PLOG by name; the format reads them as options.<name>",
+          "type": "object",
+          "maxProperties": 50,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+          "additionalProperties": { "$ref": "#/$defs/option" }
+        }
+      }
+    }
+  },
+  "dependentRequired": { "plog": ["plogversion"] },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" },
+    "label": { "type": "string", "minLength": 1, "maxLength": 100, "pattern": "^[^\\u0000-\\u001f\\u007f]*$" },
+    "text": { "type": "string", "maxLength": 1000, "pattern": "^[^\\u0000-\\u001f\\u007f]*$" },
+    "image": { "type": "string", "maxLength": 200, "pattern": "^assets/([A-Za-z0-9_-][A-Za-z0-9._-]*/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(pdf|png|jpg|jpeg)$" },
+    "option": {
+      "type": "object",
+      "required": ["type", "label", "default"],
+      "properties": {
+        "type": { "enum": ["choice", "bool", "integer", "string"] },
+        "label": { "$ref": "#/$defs/label" },
+        "description": { "$ref": "#/$defs/text" }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "const": "choice" },
+            "choices": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["value", "label"],
+                "properties": {
+                  "value": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+                  "label": { "$ref": "#/$defs/label" }
+                }
+              }
+            },
+            "default": { "description": "One of the values in choices", "type": "string" }
+          },
+          "required": ["choices"]
+        },
+        { "properties": { "type": { "const": "bool" }, "default": { "type": "boolean" } } },
+        {
+          "properties": {
+            "type": { "const": "integer" },
+            "minimum": { "type": "integer" },
+            "maximum": { "type": "integer" },
+            "default": { "description": "Between minimum and maximum", "type": "integer" }
+          },
+          "required": ["minimum", "maximum"]
+        },
+        {
+          "properties": {
+            "type": { "const": "string" },
+            "maxlength": { "description": "Largest number of characters", "type": "integer", "minimum": 1, "maximum": 1000 },
+            "default": { "type": "string", "pattern": "^[^\\u0000-\\u001f\\u007f]*$" }
+          },
+          "required": ["maxlength"]
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

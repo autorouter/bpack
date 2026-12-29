@@ -1,0 +1,10 @@
+% Loads the fonts of runtime/preamble.tex once while the container is built; this also shows that LaTeX works.
+\newcommand{\bpackservice}{Example Service}
+\newcommand{\bpackserviceshort}{Example}
+\newcommand{\bpackpackages}{}
+\input{preamble.tex}
+\begin{document}
+\newcommand{\sample}{Text \textbf{bold} \textit{italic} \textbf{\textit{both}} }
+\sample {\ttfamily\sample} {\narrowfont\sample} {\sffamily\sample} $x \rightarrow \underline{\uparrow}$ \euro{}
+{\tiny\sample} {\scriptsize\sample} {\footnotesize\sample} {\small\sample} {\large\sample} {\Huge\sample}
+\end{document}

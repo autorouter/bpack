@@ -1,0 +1,65 @@
+#!/bin/sh
+# Starts bpack in its container: Docker or Podman, on Linux, macOS and Git Bash on Windows. Builds the container if it
+# isn't there yet, or if an update of bpack needs a new one.
+# BPACK_ENGINE (docker or podman) and BPACK_IMAGE (a container that is there already) replace the defaults.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")" && { pwd -W 2>/dev/null || pwd; })
+
+engine="${BPACK_ENGINE:-}"
+if [ -z "$engine" ]; then
+    for candidate in docker podman; do
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" info >/dev/null 2>&1; then
+            engine=$candidate
+            break
+        fi
+    done
+fi
+if [ -z "$engine" ]; then
+    if command -v docker >/dev/null 2>&1 || command -v podman >/dev/null 2>&1; then
+        echo "bpack: Docker or Podman is installed but not running. Start it and try again." >&2
+        echo "On Windows and Mac, start Docker Desktop or Podman Desktop." >&2
+    else
+        echo "bpack: Docker or Podman is needed. Install one of them, start it and try again:" >&2
+        echo "  Windows, Mac: https://podman-desktop.io or https://www.docker.com/products/docker-desktop" >&2
+        echo "  Linux:        the package podman or docker of your distribution" >&2
+    fi
+    exit 69
+fi
+
+# Git Bash would turn /work into a Windows path
+export MSYS_NO_PATHCONV=1
+
+image="${BPACK_IMAGE:-}"
+if [ -z "$image" ]; then
+    image="localhost/bpack:$(tr -d '\r\n' < "$root/container/version")"
+    if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+        echo "bpack: Preparing the container. This takes several minutes, but only once." >&2
+        if ! "$engine" build --tag "$image" --file "$root/container/Containerfile" "$root" >&2; then
+            echo "bpack: The container could not be prepared, see above. bpack needs the internet for this and about" >&2
+            echo "3 GB of free disk space. Then start the same command again." >&2
+            exit 69
+        fi
+        echo "bpack: The container is ready." >&2
+    fi
+fi
+
+# files bpack writes must belong to the caller
+user=
+if [ "$(uname -s)" = Linux ]; then
+    case $("$engine" --version) in
+        *[Pp]odman*) user=--userns=keep-id ;;
+        *) user="--user=$(id -u):$(id -g)" ;;
+    esac
+fi
+# only these commands talk to autorouter, formats are printed without network
+network=none
+tty=
+case "${1:-}" in
+    login|routes|flights|fetch) network= ;;
+esac
+if [ "${1:-}" = login ] && [ -t 0 ]; then
+    tty=-it
+fi
+# shellcheck disable=SC2086
+exec "$engine" run --rm ${network:+--network=$network} $tty --env BPACK_API --security-opt=label=disable $user \
+    --volume "$root:/work" "$image" "$@"

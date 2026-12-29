@@ -1,0 +1,56 @@
+# Builds the container the way users do, with the start script, and runs all tests in it. Once a month also without a
+# change, to notice when Fedora's packages no longer work.
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, engine: docker }
+          - { runner: ubuntu-24.04, engine: podman }
+          - { runner: ubuntu-24.04-arm, engine: docker }
+    name: ${{ matrix.engine }} on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      BPACK_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the container and print a page
+        run: ./bpack doctor
+      - name: Make and check a format
+        run: ./bpack new trial && ./bpack check trial
+      - name: Test
+        run: |
+          "$BPACK_ENGINE" run --rm --network=none --volume "$PWD:/work:ro" --entrypoint sh \
+            "localhost/bpack:$(cat container/version)" -c 'node-24 --test test/*.test.ts'
+
+  scripts:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-2025, macos-15]
+    name: Start script on ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node --test test/start.test.ts test/package.test.ts test/flights.test.ts

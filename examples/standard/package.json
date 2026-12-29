@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "id": "default",
+  "version": "1.0.1",
+  "title": "Standard",
+  "description": "autorouter's standard PLOG",
+  "plogversion": 1,
+  "plog": {
+    "entry": "plog.lua",
+    "options": {
+      "distref": {
+        "type": "choice",
+        "label": "Distance and track reference",
+        "description": "Whether the values of a leg are printed with the point where the leg starts, between the two points, or with the point where it ends",
+        "choices": [
+          {
+            "value": "from",
+            "label": "From waypoint"
+          },
+          {
+            "value": "mid",
+            "label": "Between waypoints"
+          },
+          {
+            "value": "to",
+            "label": "To waypoint"
+          }
+        ],
+        "default": "mid"
+      }
+    }
+  }
+}

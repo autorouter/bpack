@@ -1,0 +1,6 @@
+# only what container/Containerfile copies, so that nothing private gets into the container
+*
+!package.json
+!package-lock.json
+!container/warmup.tex
+!runtime/preamble.tex

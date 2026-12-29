@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "compact",
+  "version": "1.0.0",
+  "title": "Compact",
+  "description": "The whole flight on as few pages as possible: route, fuel, mass and balance, altitude profile",
+  "plogversion": 1,
+  "plog": {
+    "entry": "plog.lua",
+    "options": {
+      "profile": { "type": "bool", "label": "Altitude profile", "default": true },
+      "massbalance": { "type": "bool", "label": "Mass and balance", "default": true }
+    }
+  }
+}
